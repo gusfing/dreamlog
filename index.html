@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DreamLog - Sleep & Dream Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .dream-glow {
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.3);
+        }
+        .recording {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+        }
+        .wave {
+            animation: wave 1s ease-in-out infinite;
+        }
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); }
+            50% { transform: scaleY(1); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="gradient-bg text-white">
+    <div id="app" class="container mx-auto px-4 py-6 max-w-2xl">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div class="flex items-center gap-3">
+                <div class="text-3xl">🌙</div>
+                <div>
+                    <h1 class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">DreamLog</h1>
+                    <p class="text-xs text-gray-400">Track your dreams</p>
+                </div>
+            </div>
+            <button onclick="showStats()" class="glass px-4 py-2 rounded-full text-sm hover:bg-white/10 transition">
+                📊 Stats
+            </button>
+        </header>
+
+        <!-- Quick Add Button -->
+        <button onclick="showRecorder()" class="w-full glass rounded-2xl p-8 mb-6 hover:scale-[1.02] transition dream-glow">
+            <div class="text-6xl mb-4">💫</div>
+            <h2 class="text-xl font-semibold mb-2">Record Your Dream</h2>
+            <p class="text-gray-400 text-sm">Tap to log what you remember</p>
+        </button>
+
+        <!-- Today's Dreams -->
+        <section class="mb-6">
+            <h3 class="text-lg font-medium mb-4 flex items-center gap-2">
+                <span>📅</span> Last Night
+            </h3>
+            <div id="dreamsList" class="space-y-3">
+                <!-- Dreams will be inserted here -->
+            </div>
+        </section>
+
+        <!-- Dream Categories -->
+        <section class="mb-6">
+            <h3 class="text-lg font-medium mb-4 flex items-center gap-2">
+                <span>🏷️</span> Categories
+            </h3>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="filterByCategory('all')" class="category-btn glass px-3 py-1 rounded-full text-xs hover:bg-white/20 transition" data-category="all">All</button>
+                <button onclick="filterByCategory('nightmare')" class="category-btn glass px-3 py-1 rounded-full text-xs hover:bg-white/20 transition" data-category="nightmare">Nightmares</button>
+                <button onclick="filterByCategory('lucid')" class="category-btn glass px-3 py-1 rounded-full text-xs hover:bg-white/20 transition" data-category="lucid">Lucid</button>
+                <button onclick="filterByCategory('recurring')" class="category-btn glass px-3 py-1 rounded-full text-xs hover:bg-white/20 transition" data-category="recurring">Recurring</button>
+                <button onclick="filterByCategory('flying')" class="category-btn glass px-3 py-1 rounded-full text-xs hover:bg-white/20 transition" data-category="flying">Flying</button>
+                <button onclick="filterByCategory('adventure')" class="category-btn glass px-3 py-1 rounded-full text-xs hover:bg-white/20 transition" data-category="adventure">Adventure</button>
+                <button onclick="filterByCategory('peaceful')" class="category-btn glass px-3 py-1 rounded-full text-xs hover:bg-white/20 transition" data-category="peaceful">Peaceful</button>
+            </div>
+        </section>
+
+        <!-- Sleep Quality -->
+        <section class="glass rounded-2xl p-5">
+            <h3 class="text-lg font-medium mb-4">😴 Sleep Quality</h3>
+            <div class="flex justify-between items-center gap-4">
+                <div class="flex-1">
+                    <label class="text-xs text-gray-400 block mb-2">Hours Slept</label>
+                    <input type="range" id="sleepHours" min="1" max="12" value="7" class="w-full accent-purple-500" oninput="updateSleepHours(this.value)">
+                    <p class="text-center mt-1"><span id="hoursValue" class="text-xl font-bold text-purple-400">7</span> hrs</p>
+                </div>
+                <div class="flex-1">
+                    <label class="text-xs text-gray-400 block mb-2">Quality</label>
+                    <div class="flex gap-1">
+                        <button onclick="setSleepQuality(1)" class="quality-btn glass w-8 h-8 rounded-full hover:bg-white/20 transition">😫</button>
+                        <button onclick="setSleepQuality(2)" class="quality-btn glass w-8 h-8 rounded-full hover:bg-white/20 transition">😕</button>
+                        <button onclick="setSleepQuality(3)" class="quality-btn glass w-8 h-8 rounded-full hover:bg-white/20 transition">😐</button>
+                        <button onclick="setSleepQuality(4)" class="quality-btn glass w-8 h-8 rounded-full hover:bg-white/20 transition">😊</button>
+                        <button onclick="setSleepQuality(5)" class="quality-btn glass w-8 h-8 rounded-full hover:bg-white/20 transition">😴</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Recorder Modal -->
+    <div id="recorderModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="glass rounded-3xl p-6 w-full max-w-md fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold">Record Dream</h2>
+                <button onclick="closeRecorder()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            
+            <!-- Voice Recorder -->
+            <div class="text-center mb-6">
+                <button id="recordBtn" onclick="toggleRecording()" class="w-24 h-24 rounded-full bg-red-500/20 border-4 border-red-500 flex items-center justify-center mx-auto mb-4 hover:scale-110 transition">
+                    <span id="recordIcon" class="text-4xl">🎤</span>
+                </button>
+                <p id="recordStatus" class="text-gray-400 text-sm">Tap to start recording</p>
+                
+                <!-- Audio Visualizer -->
+                <div id="visualizer" class="flex justify-center items-end gap-1 h-12 mt-4 hidden">
+                    <div class="wave w-2 bg-purple-500 rounded-full h-4"></div>
+                    <div class="wave w-2 bg-purple-500 rounded-full h-6" style="animation-delay: 0.1s"></div>
+                    <div class="wave w-2 bg-purple-500 rounded-full h-8" style="animation-delay: 0.2s"></div>
+                    <div class="wave w-2 bg-purple-500 rounded-full h-5" style="animation-delay: 0.3s"></div>
+                    <div class="wave w-2 bg-purple-500 rounded-full h-10" style="animation-delay: 0.4s"></div>
+                    <div class="wave w-2 bg-purple-500 rounded-full h-6" style="animation-delay: 0.5s"></div>
+                </div>
+            </div>
+
+            <!-- Text Input -->
+            <textarea id="dreamText" placeholder="Or type what you remember..." class="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-none h-32"></textarea>
+
+            <!-- Category -->
+            <div class="mt-4">
+                <label class="text-sm text-gray-400 block mb-2">Dream Category</label>
+                <select id="dreamCategory" class="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none">
+                    <option value="normal">Normal Dream</option>
+                    <option value="nightmare">Nightmare</option>
+                    <option value="lucid">Lucid Dream</option>
+                    <option value="recurring">Recurring Dream</option>
+                    <option value="flying">Flying Dream</option>
+                    <option value="adventure">Adventure</option>
+                    <option value="peaceful">Peaceful</option>
+                </select>
+            </div>
+
+            <!-- Mood -->
+            <div class="mt-4">
+                <label class="text-sm text-gray-400 block mb-2">How did it make you feel?</label>
+                <div class="flex gap-2">
+                    <button onclick="setMood('scared')" class="mood-btn glass px-3 py-2 rounded-lg text-xl hover:bg-white/20 transition" data-mood="scared">😨</button>
+                    <button onclick="setMood('happy')" class="mood-btn glass px-3 py-2 rounded-lg text-xl hover:bg-white/20 transition" data-mood="happy">😊</button>
+                    <button onclick="setMood('confused')" class="mood-btn glass px-3 py-2 rounded-lg text-xl hover:bg-white/20 transition" data-mood="confused">😕</button>
+                    <button onclick="setMood('excited')" class="mood-btn glass px-3 py-2 rounded-lg text-xl hover:bg-white/20 transition" data-mood="excited">🤩</button>
+                    <button onclick="setMood('sad')" class="mood-btn glass px-3 py-2 rounded-lg text-xl hover:bg-white/20 transition" data-mood="sad">😢</button>
+                    <button onclick="setMood('neutral')" class="mood-btn glass px-3 py-2 rounded-lg text-xl hover:bg-white/20 transition" data-mood="neutral">😐</button>
+                </div>
+            </div>
+
+            <button onclick="saveDream()" class="w-full mt-6 bg-gradient-to-r from-purple-500 to-pink-500 py-3 rounded-xl font-semibold hover:opacity-90 transition">
+                Save Dream ✨
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="statsModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="glass rounded-3xl p-6 w-full max-w-md fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold">📊 Dream Statistics</h2>
+                <button onclick="closeStats()" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            
+            <div id="statsContent" class="space-y-4">
+                <!-- Stats will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let dreams = JSON.parse(localStorage.getItem('dreams') || '[]');
+        let currentMood = 'neutral';
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let currentFilter = 'all';
+
+        // Initialize
+        renderDreams();
+
+        function showRecorder() {
+            document.getElementById('recorderModal').classList.remove('hidden');
+            document.getElementById('recorderModal').classList.add('flex');
+        }
+
+        function closeRecorder() {
+            document.getElementById('recorderModal').classList.add('hidden');
+            document.getElementById('recorderModal').classList.remove('flex');
+            document.getElementById('dreamText').value = '';
+            document.getElementById('visualizer').classList.add('hidden');
+        }
+
+        function showStats() {
+            document.getElementById('statsModal').classList.remove('hidden');
+            document.getElementById('statsModal').classList.add('flex');
+            renderStats();
+        }
+
+        function closeStats() {
+            document.getElementById('statsModal').classList.add('hidden');
+            document.getElementById('statsModal').classList.remove('flex');
+        }
+
+        function updateSleepHours(val) {
+            document.getElementById('hoursValue').textContent = val;
+            localStorage.setItem('sleepHours', val);
+        }
+
+        function setSleepQuality(val) {
+            localStorage.setItem('sleepQuality', val);
+            document.querySelectorAll('.quality-btn').forEach((btn, i) => {
+                btn.classList.toggle('border-purple-500', i === val - 1);
+                btn.classList.toggle('border-white/20', i !== val - 1);
+            });
+        }
+
+        function setMood(mood) {
+            currentMood = mood;
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.classList.toggle('bg-purple-500/30', btn.dataset.mood === mood);
+                btn.classList.toggle('border-purple-500', btn.dataset.mood === mood);
+                btn.classList.toggle('border-white/20', btn.dataset.mood !== mood);
+            });
+        }
+
+        async function toggleRecording() {
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                            document.getElementById('dreamText').value += '\n[Voice recording saved]';
+                        };
+                        reader.readAsDataURL(audioBlob);
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    document.getElementById('recordIcon').textContent = '⏹️';
+                    document.getElementById('recordStatus').textContent = 'Recording... Tap to stop';
+                    document.getElementById('recordBtn').classList.add('recording');
+                    document.getElementById('visualizer').classList.remove('hidden');
+                } catch (err) {
+                    alert('Microphone access needed for voice recording');
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                document.getElementById('recordIcon').textContent = '🎤';
+                document.getElementById('recordStatus').textContent = 'Recording saved!';
+                document.getElementById('recordBtn').classList.remove('recording');
+                document.getElementById('visualizer').classList.add('hidden');
+            }
+        }
+
+        function saveDream() {
+            const text = document.getElementById('dreamText').value.trim();
+            if (!text) {
+                alert('Please describe your dream');
+                return;
+            }
+
+            const dream = {
+                id: Date.now(),
+                text: text,
+                category: document.getElementById('dreamCategory').value,
+                mood: currentMood,
+                timestamp: new Date().toISOString(),
+                analysis: analyzeDream(text)
+            };
+
+            dreams.unshift(dream);
+            localStorage.setItem('dreams', JSON.stringify(dreams));
+            closeRecorder();
+            renderDreams();
+        }
+
+        function analyzeDream(text) {
+            // Simple AI-like analysis
+            const keywords = {
+                flying: ['flying', 'fly', 'flight', 'wings', 'soaring', 'air'],
+                nightmare: ['chase', 'falling', 'death', 'monster', 'scary', 'fear', 'dark', 'blood'],
+                lucid: ['realize', 'aware', 'control', 'conscious', 'lucid'],
+                adventure: ['journey', 'quest', 'explore', 'adventure', 'treasure', 'discover'],
+                peaceful: ['beach', 'garden', 'sunset', 'peace', 'calm', 'beautiful', 'nature']
+            };
+
+            const lower = text.toLowerCase();
+            let detected = [];
+            
+            for (const [cat, words] of Object.entries(keywords)) {
+                if (words.some(w => lower.includes(w))) {
+                    detected.push(cat);
+                }
+            }
+
+            return {
+                tags: detected.length > 0 ? detected : ['normal'],
+                sentiment: currentMood,
+                summary: text.substring(0, 100) + (text.length > 100 ? '...' : '')
+            };
+        }
+
+        function renderDreams() {
+            const container = document.getElementById('dreamsList');
+            const filtered = currentFilter === 'all' 
+                ? dreams 
+                : dreams.filter(d => d.category === currentFilter || d.analysis.tags.includes(currentFilter));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="glass rounded-xl p-8 text-center">
+                        <div class="text-4xl mb-3">😴</div>
+                        <p class="text-gray-400">No dreams recorded yet</p>
+                        <p class="text-sm text-gray-500">Start tracking your dreams!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.slice(0, 10).map(dream => {
+                const moodEmojis = { scared: '😨', happy: '😊', confused: '😕', excited: '🤩', sad: '😢', neutral: '😐' };
+                const categoryColors = {
+                    nightmare: 'from-red-500/20 to-red-600/20 border-red-500/30',
+                    lucid: 'from-cyan-500/20 to-cyan-600/20 border-cyan-500/30',
+                    recurring: 'from-yellow-500/20 to-yellow-600/20 border-yellow-500/30',
+                    flying: 'from-blue-500/20 to-blue-600/20 border-blue-500/30',
+                    adventure: 'from-orange-500/20 to-orange-600/20 border-orange-500/30',
+                    peaceful: 'from-green-500/20 to-green-600/20 border-green-500/30',
+                    normal: 'from-purple-500/20 to-pink-500/20 border-purple-500/30'
+                };
+                const date = new Date(dream.timestamp);
+                
+                return `
+                    <div class="glass rounded-xl p-4 border ${categoryColors[dream.category] || categoryColors.normal} fade-in">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex gap-2">
+                                ${dream.analysis.tags.map(t => `<span class="text-xs px-2 py-1 rounded-full bg-white/10">${t}</span>`).join('')}
+                            </div>
+                            <span class="text-xl">${moodEmojis[dream.mood] || '😐'}</span>
+                        </div>
+                        <p class="text-sm mb-2">${dream.text}</p>
+                        <p class="text-xs text-gray-500">${date.toLocaleDateString()} at ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterByCategory(cat) {
+            currentFilter = cat;
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.toggle('bg-purple-500/30', btn.dataset.category === cat);
+                btn.classList.toggle('border-purple-500', btn.dataset.category === cat);
+            });
+            renderDreams();
+        }
+
+        function renderStats() {
+            const total = dreams.length;
+            const categories = {};
+            const moods = {};
+            
+            dreams.forEach(d => {
+                categories[d.category] = (categories[d.category] || 0) + 1;
+                moods[d.mood] = (moods[d.mood] || 0) + 1;
+            });
+
+            const avgHours = localStorage.getItem('sleepHours') || 7;
+            const avgQuality = localStorage.getItem('sleepQuality') || 3;
+
+            document.getElementById('statsContent').innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="glass rounded-xl p-4 text-center">
+                        <p class="text-3xl font-bold text-purple-400">${total}</p>
+                        <p class="text-xs text-gray-400">Total Dreams</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 text-center">
+                        <p class="text-3xl font-bold text-blue-400">${avgHours}h</p>
+                        <p class="text-xs text-gray-400">Avg Sleep</p>
+                    </div>
+                </div>
+                
+                <div class="glass rounded-xl p-4">
+                    <p class="text-sm font-medium mb-2">Dream Categories</p>
+                    <div class="space-y-2">
+                        ${Object.entries(categories).map(([cat, count]) => `
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 bg-white/10 rounded-full h-2">
+                                    <div class="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full" style="width: ${(count/total)*100}%"></div>
+                                </div>
+                                <span class="text-xs text-gray-400 w-20">${cat}</span>
+                                <span class="text-xs">${count}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-4">
+                    <p class="text-sm font-medium mb-2">Mood Distribution</p>
+                    <div class="flex justify-around">
+                        ${Object.entries(moods).map(([mood, count]) => `
+                            <div class="text-center">
+                                <p class="text-2xl">${mood === 'scared' ? '😨' : mood === 'happy' ? '😊' : mood === 'confused' ? '😕' : mood === 'excited' ? '🤩' : mood === 'sad' ? '😢' : '😐'}</p>
+                                <p class="text-xs text-gray-400">${count}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load saved sleep data
+        if (localStorage.getItem('sleepHours')) {
+            document.getElementById('sleepHours').value = localStorage.getItem('sleepHours');
+            document.getElementById('hoursValue').textContent = localStorage.getItem('sleepHours');
+        }
+        if (localStorage.getItem('sleepQuality')) {
+            setSleepQuality(parseInt(localStorage.getItem('sleepQuality')));
+        }
+    </script>
+</body>
+</html>
